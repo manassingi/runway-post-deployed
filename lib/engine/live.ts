@@ -113,6 +113,7 @@ export async function probe(
     domain: null,
     domainNote: null,
     headers: [],
+    embedRoute: codeRoutes.find((r) => /\/(embed|widget|iframe)(\/|$)/i.test(r.path))?.path ?? null,
     links: [],
     journeys: [],
     bundles: [],
@@ -199,18 +200,23 @@ export async function probe(
       });
 
     // Protective headers
-    vitals.headers = PROTECTIVE_HEADERS.map(({ name }) => ({
+    // Pages built to be embedded elsewhere must stay frameable, so don't demand framing protection there.
+    const wanted = vitals.embedRoute ? PROTECTIVE_HEADERS.filter((h) => h.name !== "x-frame-options") : PROTECTIVE_HEADERS;
+    vitals.headers = wanted.map(({ name }) => ({
       name,
       present: res!.headers.has(name) || (name === "x-frame-options" && /frame-ancestors/.test(res!.headers.get("content-security-policy") ?? "")),
       value: res!.headers.get(name),
     }));
-    const missing = PROTECTIVE_HEADERS.filter((h) => !vitals.headers.find((x) => x.name === h.name)?.present);
+    const missing = wanted.filter((h) => !vitals.headers.find((x) => x.name === h.name)?.present);
     if (missing.length)
       findings.push({
         id: "headers:missing",
         kind: "headers",
-        title: `${missing.length} of ${PROTECTIVE_HEADERS.length} browser protections are switched off`,
-        detail: missing.map((m) => `${m.name} ${m.why}`).join("; ") + ".",
+        title: `${missing.length} of ${wanted.length} browser protections are switched off`,
+        detail:
+          missing.map((m) => `${m.name} ${m.why}`).join("; ") +
+          "." +
+          (vitals.embedRoute ? ` Framing protection is not expected because the code has embeddable pages (${vitals.embedRoute}).` : ""),
         severity: missing.some((m) => m.name === "content-security-policy" || m.name === "strict-transport-security") ? "medium" : "low",
         component: "hosting",
         evidence: missing.map((m) => ({ label: m.name, value: "absent", source: `response headers of ${current}` })),
@@ -274,7 +280,7 @@ export async function probe(
   if (res && !vitals.error) {
     const fromCode = codeRoutes
       .filter((r) => !r.path.includes("[") && r.path !== "/" && !r.path.includes("*") && !userJourneys.some((u) => u.path === r.path))
-      .filter((r) => !/\.(png|jpe?g|gif|ico|svg|webp|webmanifest|txt|xml|ics)$/i.test(r.path))
+      .filter((r) => !/\.(png|jpe?g|gif|ico|svg|webp|webmanifest|txt|xml|ics)$/i.test(r.path) && !/^\/(404|500)$/.test(r.path))
       .slice(0, 14)
       .map((r) => ({ name: `${r.kind === "api" ? "API" : "Page"} ${r.path}`, path: r.path, origin: "code" as const, kind: r.kind, file: r.file }));
     const fromUser = userJourneys.map((j) => ({ ...j, origin: "user" as const, kind: "page" as const, file: "" }));

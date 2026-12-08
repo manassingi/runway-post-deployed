@@ -94,6 +94,11 @@ export async function buildRepairs(
   const host = vitals?.host ?? dna.nodes.find((n) => n.kind === "hosting")?.name ?? null;
   if (headerFinding && vitals) {
     const missing = vitals.headers.filter((h) => !h.present).map((h) => h.name);
+    const value = (h: string) =>
+      h === "content-security-policy" && vitals.embedRoute ? "base-uri 'self'; object-src 'none'; upgrade-insecure-requests" : HEADER_VALUES[h];
+    const embedNote = vitals.embedRoute
+      ? ` Your app has embeddable pages (${vitals.embedRoute}), so nothing here blocks other sites from framing them.`
+      : "";
     if (host === "Vercel") {
       const before = snap.paths.includes("vercel.json") ? await snap.read("vercel.json") : null;
       let config: { headers?: { source: string; headers: { key: string; value: string }[] }[] } = {};
@@ -102,7 +107,7 @@ export async function buildRepairs(
       } catch {}
       config.headers = [
         ...(config.headers ?? []),
-        { source: "/(.*)", headers: missing.map((h) => ({ key: title(h), value: HEADER_VALUES[h] })) },
+        { source: "/(.*)", headers: missing.map((h) => ({ key: title(h), value: value(h) })) },
       ];
       add(
         {
@@ -111,7 +116,7 @@ export async function buildRepairs(
           file: "vercel.json",
           content: JSON.stringify(config, null, 2) + "\n",
           rationale:
-            "Vercel applies these headers to every response. The content policy chosen here blocks framing and plugin content without restricting your scripts, so it cannot break the app; tighten script-src later.",
+            "Vercel applies these headers to every response. The content policy chosen here blocks plugin content without restricting your scripts, so it cannot break the app; tighten script-src later." + embedNote,
           findingIds: [headerFinding.id],
         },
         before,
@@ -119,7 +124,7 @@ export async function buildRepairs(
     } else if (host === "Netlify" || host === "Cloudflare") {
       const file = "public/_headers";
       const before = snap.paths.includes(file) ? await snap.read(file) : null;
-      const lines = missing.map((h) => `  ${title(h)}: ${HEADER_VALUES[h]}`);
+      const lines = missing.map((h) => `  ${title(h)}: ${value(h)}`);
       // Add to an existing catch-all rule when there is one, so headers stay in one place.
       const existing = before?.split("\n") ?? [];
       const start = existing.findIndex((l) => l.trim() === "/*");
@@ -135,7 +140,7 @@ export async function buildRepairs(
           title: `Switch on ${missing.length} browser protections`,
           file,
           content,
-          rationale: `${host} reads _headers from the published folder. Adjust the path if your build output is not public/.`,
+          rationale: `${host} reads _headers from the published folder and adds these to every page. The content policy restricts plugins and insecure requests without touching your scripts, so it cannot break the app.${embedNote}`,
           findingIds: [headerFinding.id],
         },
         before,

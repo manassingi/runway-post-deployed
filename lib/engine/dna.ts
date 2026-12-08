@@ -166,7 +166,7 @@ function routeFromFile(path: string): Route | null {
       .filter((s) => s && !/^\(.*\)$/.test(s) && !s.startsWith("@") && !s.startsWith("_"));
     return { path: "/" + segs.join("/"), kind: m[2] === "route" ? "api" : "page", file: path };
   }
-  m = path.match(/^(?:src\/)?pages\/(.*)\.(tsx?|jsx?|mdx?)$/);
+  m = path.match(/^(?:src\/)?pages\/(.*)\.(tsx?|jsx?|mdx?|astro|vue|svelte)$/);
   if (m && !/(^|\/)_(app|document|error)$/.test(m[1])) {
     const p = "/" + m[1].replace(/(^|\/)index$/, "");
     return { path: p.replace(/\/$/, "") || "/", kind: p.startsWith("/api") ? "api" : "page", file: path };

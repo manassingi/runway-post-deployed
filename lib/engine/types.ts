@@ -130,6 +130,8 @@ export interface Vitals {
   domain: { name: string; expires: string; registrar: string | null; daysLeft: number } | null;
   domainNote: string | null;
   headers: { name: string; present: boolean; value: string | null }[];
+  /** A route meant to be framed by other sites; framing protection is skipped when set */
+  embedRoute: string | null;
   links: { url: string; status: number | null }[];
   journeys: Journey[];
   bundles: { url: string; bytes: number }[];
