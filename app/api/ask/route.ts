@@ -40,8 +40,24 @@ function compact(r: Report) {
   };
 }
 
+/**
+ * Claude directly with an Anthropic key, or through Vercel AI Gateway with the deployment's own
+ * OIDC token (or a gateway key), so the analyst works without a separate Anthropic account.
+ */
+function analyst(req: Request): { client: Anthropic; model: string; direct: boolean } | null {
+  if (process.env.ANTHROPIC_API_KEY) return { client: new Anthropic(), model: "claude-opus-5-5", direct: true };
+  const token = process.env.AI_GATEWAY_API_KEY ?? req.headers.get("x-vercel-oidc-token") ?? process.env.VERCEL_OIDC_TOKEN;
+  if (!token) return null;
+  return {
+    client: new Anthropic({ apiKey: null, authToken: token, baseURL: "https://ai-gateway.vercel.sh" }),
+    model: "anthropic/claude-opus-5.5",
+    direct: false,
+  };
+}
+
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) return Response.json({ answer: null, reason: "not-configured" });
+  const ai = analyst(req);
+  if (!ai) return Response.json({ answer: null, reason: "not-configured" });
   const { report, question, history = [] } = (await req.json().catch(() => ({}))) as {
     report?: Report;
     question?: string;
@@ -49,13 +65,12 @@ export async function POST(req: Request) {
   };
   if (!report || !question?.trim()) return Response.json({ error: "Ask a question about a scan." }, { status: 400 });
 
-  const client = new Anthropic();
   try {
-    const res = await client.beta.messages.create({
-      model: "claude-opus-5-5",
+    const res = await ai.client.beta.messages.create({
+      model: ai.model,
       max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      // Server-side fallback is an Anthropic API feature; the gateway does its own routing.
+      ...(ai.direct ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       output_config: { effort: "low" },
       system: SYSTEM,
       messages: [
@@ -70,6 +85,8 @@ export async function POST(req: Request) {
     return Response.json({ answer });
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return Response.json({ error: "The AI analyst is busy. Try again in a moment." }, { status: 429 });
+    // Gateway credit not activated yet: answer from the evidence instead of failing.
+    if (e instanceof Anthropic.PermissionDeniedError && !ai.direct) return Response.json({ answer: null, reason: "not-configured" });
     if (e instanceof Anthropic.APIError) {
       console.error("ask", e.status, e.message);
       return Response.json({ error: "The AI analyst is unavailable right now." }, { status: 502 });
