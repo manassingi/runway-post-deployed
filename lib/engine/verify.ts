@@ -135,6 +135,11 @@ export async function verifyPullRequest(
     }
   }
   for (const s of statuses) {
+    // Vercel reports the same deployment as a check run and a commit status; list it once.
+    if (checks.some((c) => c.name.toLowerCase() === s.context.toLowerCase())) {
+      if (s.target_url) preview ??= findPreview(s.target_url);
+      continue;
+    }
     if (s.target_url) preview ??= findPreview(s.target_url);
     checks.push({
       level: /vercel|netlify|pages|deploy/i.test(s.context) ? "Preview deployment" : levelOf(s.context),
