@@ -43,7 +43,7 @@ type CheckRun = {
 };
 type Step = { name: string; status: string; conclusion: string | null };
 
-const SETUP = /^(set up job|complete job|post |run actions\/|checkout|actions\/|setup|cache|install|npm ci|pnpm install|yarn install|use node)/i;
+const SETUP = /^(set up job|complete job|post |run actions\/|checkout|actions\/|setup|cache|install|(run )?(npm ci|npm install|pnpm install|yarn install|bun install)|use node)/i;
 
 function levelOf(step: string): Level {
   if (/\b(test|tests|spec|jest|vitest|pytest|mocha)\b/i.test(step)) return "Unit tests";

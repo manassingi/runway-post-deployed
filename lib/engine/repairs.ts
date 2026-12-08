@@ -24,7 +24,7 @@ export async function buildRepairs(
 ): Promise<Repair[]> {
   const repairs: Repair[] = [];
   // Smoke paths for the preview: the homepage and a few static pages the code declares.
-  const smoke = ["/", ...dna.routes.filter((r) => r.kind === "page" && !r.path.includes("[") && r.path !== "/" && !/^\/(404|500)$/.test(r.path)).slice(0, 3).map((r) => r.path)];
+  const smoke = ["/", ...dna.routes.filter((r) => r.kind === "page" && !r.path.includes("[") && r.path !== "/" && !/^\/(404|500)$/.test(r.path) && !/\.[a-z0-9]+$/i.test(r.path)).slice(0, 3).map((r) => r.path)];
   const add = (r: Omit<Repair, "diff" | "isNew" | "githubUrl" | "verify"> & { verify?: Repair["verify"] }, before: string | null) => {
     if (before !== null && before === r.content) return;
     repairs.push({
