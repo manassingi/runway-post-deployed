@@ -173,7 +173,9 @@ export async function endOfLife(dna: Dna): Promise<{ findings: Finding[]; nodeLt
     if (!c || typeof c.eol !== "string") return cycles;
     const days = daysUntil(c.eol);
     if (days > 540) return cycles;
-    const supported = cycles.find((x) => typeof x.eol === "string" ? daysUntil(x.eol) > 365 : x.eol === false);
+    // The smallest safe move: the oldest release (LTS when the product has them) with over a year of fixes left.
+    const ok = (x: EolCycle) => (typeof x.eol === "string" ? daysUntil(x.eol) > 365 : x.eol === false);
+    const supported = [...cycles].reverse().find((x) => ok(x) && (x.lts !== undefined ? !!x.lts : true)) ?? cycles.find(ok);
     findings.push({
       id: `eol:${product}`,
       kind: "eol",
