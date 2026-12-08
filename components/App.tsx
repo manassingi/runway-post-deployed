@@ -8,6 +8,7 @@ import { RunwayTag } from "./RunwayTag";
 import { Button, fmtDate, SEV_COLOR } from "./ui";
 
 type Stage = { name: string; done: boolean };
+type Auth = { enabled: boolean; user: { login: string; avatar: string } | null; repos: { name: string; private: boolean; homepage: string | null }[] };
 type State =
   | { kind: "idle"; error?: string }
   | { kind: "scanning"; stages: Stage[]; label: string }
@@ -42,6 +43,25 @@ export function App() {
   const [url, setUrl] = useState("");
   const [journey, setJourney] = useState({ path: "", expect: "" });
   const [showJourney, setShowJourney] = useState(false);
+  const [auth, setAuth] = useState<Auth>({ enabled: false, user: null, repos: [] });
+
+  useEffect(() => {
+    fetch("/api/auth/me?repos=1")
+      .then((r) => r.json())
+      .then(setAuth)
+      .catch(() => {});
+  }, []);
+
+  const signOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setAuth((a) => ({ ...a, user: null, repos: [] }));
+  };
+
+  const pickRepo = (value: string) => {
+    setRepo(value);
+    const hit = auth.repos.find((r) => r.name === value);
+    if (hit?.homepage && !url) setUrl(hit.homepage);
+  };
   const started = useRef(false);
 
   async function run(r: string, u: string, j = journey) {
@@ -134,10 +154,26 @@ export function App() {
           <a className="hidden hover:underline sm:inline" href="/#keep-watching" onClick={() => state.kind !== "idle" && reset()}>
             Keep watching
           </a>
+          {auth.user ? (
+            <span className="flex items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={auth.user.avatar} alt="" className="size-5 rounded-full" />
+              <span className="hidden sm:inline">{auth.user.login}</span>
+              <button className="text-muted hover:underline" onClick={signOut}>
+                Sign out
+              </button>
+            </span>
+          ) : (
+            auth.enabled && (
+              <a className="font-semibold hover:underline" href="/api/auth/github">
+                Sign in with GitHub
+              </a>
+            )
+          )}
         </nav>
       </header>
 
-      {state.kind === "report" && <Report report={state.report} passport={state.passport} onReset={reset} />}
+      {state.kind === "report" && <Report report={state.report} passport={state.passport} onReset={reset} signedIn={auth.enabled ? !!auth.user : null} />}
 
       {state.kind === "scanning" && (
         <main className="mx-auto max-w-[1280px] px-5 pt-10 pb-24 sm:px-8">
@@ -173,8 +209,9 @@ export function App() {
                     <span className="text-sm font-semibold">GitHub repository</span>
                     <input
                       value={repo}
-                      onChange={(e) => setRepo(e.target.value)}
-                      placeholder="owner/name"
+                      onChange={(e) => pickRepo(e.target.value)}
+                      placeholder={auth.user ? "Pick or type owner/name" : "owner/name"}
+                      list="my-repos"
                       autoComplete="off"
                       spellCheck={false}
                       className="mt-1 w-full rounded-[3px] border border-rule bg-fog/40 px-3 py-2.5 font-mono text-sm outline-none focus:border-ink"
@@ -223,7 +260,21 @@ export function App() {
                   <Button variant="solid" type="submit">
                     Scan my app
                   </Button>
-                  <span className="text-sm text-muted">Public repositories, no sign-up. Leave the URL empty to use the repo&apos;s homepage.</span>
+                  <span className="text-sm text-muted">
+                    {auth.user
+                      ? `Signed in as ${auth.user.login}: your private repositories work too.`
+                      : auth.enabled
+                        ? "Public repositories need no sign-up. Sign in with GitHub for private ones."
+                        : "Public repositories, no sign-up."}{" "}
+                    Leave the URL empty to use the repo's homepage.
+                  </span>
+                  <datalist id="my-repos">
+                    {auth.repos.map((r) => (
+                      <option key={r.name} value={r.name}>
+                        {r.private ? "private" : "public"}
+                      </option>
+                    ))}
+                  </datalist>
                 </div>
                 {state.error && (
                   <p role="alert" className="mt-4 border-l-2 border-critical pl-3 text-sm text-critical">

@@ -119,13 +119,22 @@ export async function buildRepairs(
     } else if (host === "Netlify" || host === "Cloudflare") {
       const file = "public/_headers";
       const before = snap.paths.includes(file) ? await snap.read(file) : null;
-      const block = `/*\n${missing.map((h) => `  ${title(h)}: ${HEADER_VALUES[h]}`).join("\n")}\n`;
+      const lines = missing.map((h) => `  ${title(h)}: ${HEADER_VALUES[h]}`);
+      // Add to an existing catch-all rule when there is one, so headers stay in one place.
+      const existing = before?.split("\n") ?? [];
+      const start = existing.findIndex((l) => l.trim() === "/*");
+      let content: string;
+      if (start >= 0) {
+        let end = start + 1;
+        while (end < existing.length && /^\s+\S/.test(existing[end])) end++;
+        content = [...existing.slice(0, end), ...lines, ...existing.slice(end)].join("\n");
+      } else content = (before ? before.trimEnd() + "\n\n" : "") + `/*\n${lines.join("\n")}\n`;
       add(
         {
           id: "repair:headers",
           title: `Switch on ${missing.length} browser protections`,
           file,
-          content: (before ? before.trimEnd() + "\n\n" : "") + block,
+          content,
           rationale: `${host} reads _headers from the published folder. Adjust the path if your build output is not public/.`,
           findingIds: [headerFinding.id],
         },
@@ -195,11 +204,11 @@ on:
 jobs:
   survival-check:
     runs-on: ubuntu-latest
-    steps:
+${snap.private ? "    permissions:\n      contents: read\n      actions: read\n" : ""}    steps:
       - name: Check the live app and repository
         run: |
           curl --silent --show-error --fail-with-body --max-time 90 \\
-            "${watchOrigin}/api/check?${params.toString()}&fail=high"
+${snap.private ? '            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \\\n' : ""}            "${watchOrigin}/api/check?${params.toString()}&fail=high"
 `,
       rationale:
         "GitHub runs this daily and on every push to the main branch. The run fails, and GitHub notifies you, when a high or critical problem appears or a dated failure is less than two weeks away.",

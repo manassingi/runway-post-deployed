@@ -1,17 +1,20 @@
 import { checks, correlate, runway, timeline } from "./brain";
 import { endOfLife, staleness, vulnerabilities } from "./decay";
+import { automation } from "./automation";
 import { buildDna } from "./dna";
 import { parseRepo, snapshot, type RepoSnapshot } from "./github";
 import { handoverFindings } from "./handover";
 import { normalizeUrl, probe } from "./live";
 import { buildRepairs } from "./repairs";
-import { SEVERITY_RANK, type Dna, type Finding, type Report, type Vitals } from "./types";
+import { SEVERITY_RANK, type Dna, type Finding, type Report, type Vitals, type Workflow } from "./types";
 
 export interface ScanInput {
   repo?: string | null;
   url?: string | null;
   journeys?: { name: string; path: string; expect?: string }[];
   origin: string;
+  /** The signed-in user's GitHub token, for private repositories and pull requests */
+  token?: string | null;
   onStage?: (stage: string, state: "start" | "done") => void;
 }
 
@@ -43,7 +46,7 @@ export async function scan(input: ScanInput): Promise<Report> {
 
   if (repoRef) {
     try {
-      snap = await stage("Reading the repository", snapshot(repoRef.owner, repoRef.name));
+      snap = await stage("Reading the repository", snapshot(repoRef.owner, repoRef.name, input.token ?? null));
     } catch (e) {
       throw new ScanError(e instanceof Error ? e.message : "GitHub could not be reached.");
     }
@@ -53,18 +56,19 @@ export async function scan(input: ScanInput): Promise<Report> {
   if (!url) limits.push("No live URL: uptime, HTTPS, domain expiry, journeys and browser-bundle leaks were not checked.");
 
   const journeys = (input.journeys ?? []).filter((j) => j.path?.startsWith("/")).slice(0, 8);
-  const [live, vulns, stale, eol] = await Promise.all([
+  const [live, vulns, stale, eol, jobs] = await Promise.all([
     url ? stage("Checking the live site, certificate and domain", probe(url, dna?.routes ?? [], journeys)) : null,
     dna ? stage("Checking packages against the OSV vulnerability database", vulnerabilities(dna)) : [],
     dna ? stage("Checking for deprecated and outdated packages", staleness(dna)) : [],
     dna ? stage("Looking up end-of-life dates", endOfLife(dna)) : null,
+    snap ? stage("Checking scheduled jobs and pipelines", automation(snap)) : null,
   ]);
   const vitals: Vitals | null = live?.vitals ?? null;
   nodeLts = eol?.nodeLts ?? null;
 
   if (live) findings.push(...live.findings);
   if (dna && snap) {
-    findings.push(...vulns, ...stale, ...(eol?.findings ?? []), ...handoverFindings(dna, snap.paths, sources));
+    findings.push(...vulns, ...stale, ...(eol?.findings ?? []), ...(jobs?.findings ?? []), ...handoverFindings(dna, snap.paths, sources));
     if (vitals?.host && !dna.nodes.some((n) => n.kind === "hosting"))
       dna.nodes.push({ id: `hosting:${vitals.host.toLowerCase().replace(/\W+/g, "-")}`, kind: "hosting", name: vitals.host, proof: "live response headers" });
     if (dna.deps.length > 400) limits.push(`Only the first 400 of ${dna.deps.length} packages were checked for vulnerabilities.`);
@@ -89,12 +93,13 @@ export async function scan(input: ScanInput): Promise<Report> {
     input: { repo: dna ? `${dna.repo.owner}/${dna.repo.name}` : null, url },
     dna,
     vitals,
+    workflows: jobs?.workflows ?? ([] as Workflow[]),
     findings,
     incidents: correlate(findings, dna, vitals, started),
     timeline: events,
     runway: runway(events),
     repairs,
-    checks: checks(findings, dna, vitals),
+    checks: checks(findings, dna, vitals, jobs?.workflows ?? []),
     limits,
   };
 }

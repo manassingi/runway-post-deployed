@@ -12,7 +12,8 @@ export async function GET(req: Request) {
   const fail = (q.get("fail") ?? "high") as Severity;
   const threshold = SEVERITY_RANK[fail] ?? 3;
   try {
-    const r = await scan({ repo: q.get("repo"), url: q.get("url"), origin: new URL(req.url).origin });
+    const token = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/)?.[1] ?? null;
+    const r = await scan({ repo: q.get("repo"), url: q.get("url"), origin: new URL(req.url).origin, token });
     const blocking = r.findings.filter((f) => SEVERITY_RANK[f.severity] >= threshold && (!f.due || new Date(f.due) < new Date()));
     const soon = r.runway && r.runway.days <= 14 ? r.runway : null;
     const ok = !blocking.length && !soon;

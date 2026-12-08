@@ -136,6 +136,17 @@ export interface Vitals {
   error: string | null;
 }
 
+export interface Workflow {
+  name: string;
+  file: string;
+  state: string;
+  schedule: string[];
+  lastRun: { at: string; conclusion: string; event: string; url: string } | null;
+  lastSuccess: string | null;
+  failingRuns: number;
+  failingSince: string | null;
+}
+
 export interface Incident {
   id: string;
   title: string;
@@ -179,6 +190,7 @@ export interface Report {
   input: { repo: string | null; url: string | null };
   dna: Dna | null;
   vitals: Vitals | null;
+  workflows: Workflow[];
   findings: Finding[];
   incidents: Incident[];
   timeline: TimelineEvent[];

@@ -10,9 +10,55 @@ const Mark = ({ ok }: { ok: boolean | null }) => (
   </span>
 );
 
+function Jobs({ report }: { report: Report }) {
+  const jobs = report.workflows ?? [];
+  if (!jobs.length) return null;
+  const ago = (iso: string) => {
+    const h = Math.round((Date.now() - new Date(iso).getTime()) / 3_600_000);
+    return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
+  };
+  return (
+    <div className="mt-8">
+      <h3 className="mb-2 font-semibold">Scheduled jobs and pipelines</h3>
+      <ul className="border-t border-rule">
+        {jobs.map((j) => {
+          const ok = j.state === "active" && !j.failingRuns;
+          return (
+            <li key={j.file} className="flex items-baseline gap-3 border-b border-rule py-2 text-sm">
+              <Mark ok={ok} />
+              <span className="min-w-0 flex-1">
+                <span className="font-medium">{j.name}</span>
+                <span className="block text-xs text-muted">
+                  {j.schedule.length ? `On a schedule (${j.schedule[0]})` : "On push or by hand"}
+                  {j.state !== "active" && `, ${j.state.replace("_", " ")}`}
+                </span>
+              </span>
+              <span className="shrink-0 text-right text-xs text-muted">
+                {j.lastRun ? (
+                  <a className="underline decoration-rule underline-offset-2" href={j.lastRun.url} target="_blank" rel="noreferrer">
+                    {j.lastRun.conclusion}, {ago(j.lastRun.at)}
+                  </a>
+                ) : (
+                  "never ran"
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function Vitals({ report }: { report: Report }) {
   const v = report.vitals;
-  if (!v) return <p className="text-muted">No live URL was checked. Add one to see uptime, HTTPS, domain expiry and journeys.</p>;
+  if (!v)
+    return (
+      <div>
+        <p className="text-muted">No live URL was checked. Add one to see uptime, HTTPS, domain expiry and journeys.</p>
+        <Jobs report={report} />
+      </div>
+    );
 
   const rows: [string, string, boolean | null][] = [
     ["Homepage", v.status ? `${v.status} in ${v.ms} ms${v.redirects.length ? `, after ${v.redirects.length} redirect${v.redirects.length > 1 ? "s" : ""}` : ""}` : v.error ?? "no answer", v.status ? v.status < 400 : false],
@@ -70,6 +116,7 @@ export function Vitals({ report }: { report: Report }) {
         ) : (
           <p className="text-sm text-muted">No journeys ran. Add one to the scan, such as &quot;/pricing must show Pro plan&quot;.</p>
         )}
+        <Jobs report={report} />
         {v.links.length > 0 && (
           <p className="mt-4 text-sm text-muted">
             {v.links.filter((l) => l.status && l.status < 400).length} of {v.links.length} links on the homepage resolve.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Report } from "@/lib/engine/types";
 import { Button, CopyButton, download } from "./ui";
 
@@ -19,13 +20,31 @@ function Diff({ text }: { text: string }) {
   );
 }
 
-export function Repairs({ report, active, setActive }: { report: Report; active: string | null; setActive: (id: string) => void }) {
+type PrState = { busy?: boolean; url?: string; number?: number; error?: string };
+
+export function Repairs({ report, active, setActive, signedIn }: { report: Report; active: string | null; setActive: (id: string) => void; signedIn: boolean | null }) {
+  const [prs, setPrs] = useState<Record<string, PrState>>({});
   const repairs = report.repairs;
   if (!repairs.length)
     return <p className="text-muted">No file-level fixes apply. Connect a repository to get patches.</p>;
   const current = repairs.find((r) => r.id === active) ?? repairs[0];
   const all = repairs.map((r) => r.diff).join("");
   const name = (report.input.repo ?? "app").replace("/", "-");
+  const pr = prs[current.id] ?? {};
+
+  async function openPr() {
+    setPrs((p) => ({ ...p, [current.id]: { busy: true } }));
+    const evidence = report.findings
+      .filter((f) => current.findingIds.includes(f.id))
+      .map((f) => `${f.title} (${f.evidence[0]?.source ?? "scan"})`);
+    const res = await fetch("/api/pr", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ repo: report.input.repo, repair: current, evidence }),
+    });
+    const data = await res.json().catch(() => ({ error: "No answer from the server." }));
+    setPrs((p) => ({ ...p, [current.id]: res.ok ? { url: data.url, number: data.number } : { error: data.error } }));
+  }
 
   return (
     <div>
@@ -49,13 +68,27 @@ export function Repairs({ report, active, setActive }: { report: Report; active:
         </ol>
         <div id="repair-view" className="min-w-0 scroll-mt-24">
           <p className="max-w-[72ch] text-sm">{current.rationale}</p>
-          <div className="mt-3 mb-3 flex flex-wrap gap-2">
+          <div className="mt-3 mb-3 flex flex-wrap items-center gap-2">
+            {pr.url ? (
+              <Button variant="tag" href={pr.url}>
+                Pull request #{pr.number} opened
+              </Button>
+            ) : signedIn ? (
+              <Button variant="solid" onClick={openPr} disabled={pr.busy}>
+                {pr.busy ? "Opening pull request" : "Open pull request"}
+              </Button>
+            ) : signedIn === false ? (
+              <a className="rounded-[3px] border border-ink px-3.5 py-2 text-sm font-semibold hover:bg-ink hover:text-sheet" href="/api/auth/github">
+                Sign in to open a pull request
+              </a>
+            ) : null}
             <CopyButton text={current.diff} label="Copy this patch" />
             {current.githubUrl && <Button href={current.githubUrl}>Create this file on GitHub</Button>}
             {!current.isNew && report.dna && (
               <Button href={`${report.dna.repo.url}/edit/${report.dna.repo.branch}/${current.file}`}>Edit on GitHub</Button>
             )}
           </div>
+          {pr.error && <p role="alert" className="mb-3 border-l-2 border-critical pl-3 text-sm text-critical">{pr.error}</p>}
           <Diff text={current.diff} />
         </div>
       </div>

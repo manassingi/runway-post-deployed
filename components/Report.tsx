@@ -48,7 +48,7 @@ function useMemory(report: R) {
   };
 }
 
-export function Report({ report, passport, onReset }: { report: R; passport: string | null; onReset: () => void }) {
+export function Report({ report, passport, onReset, signedIn = null }: { report: R; passport: string | null; onReset: () => void; signedIn?: boolean | null }) {
   const [openIncident, setOpenIncident] = useState<string | null>(report.incidents[0]?.id ?? null);
   const [activeRepair, setActiveRepair] = useState<string | null>(null);
   const [askSeed, setAskSeed] = useState("");
@@ -164,7 +164,7 @@ export function Report({ report, passport, onReset }: { report: R; passport: str
           </Section>
 
           <Section id="repairs" title="Prepared fixes" aside="Patches against your default branch">
-            <Repairs report={report} active={activeRepair} setActive={setActiveRepair} />
+            <Repairs report={report} active={activeRepair} setActive={setActiveRepair} signedIn={signedIn} />
           </Section>
 
           <Section id="ask-section" title="Ask the analyst" aside="Answers only from this scan">

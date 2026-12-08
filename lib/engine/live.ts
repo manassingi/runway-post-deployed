@@ -274,6 +274,7 @@ export async function probe(
   if (res && !vitals.error) {
     const fromCode = codeRoutes
       .filter((r) => !r.path.includes("[") && r.path !== "/" && !r.path.includes("*") && !userJourneys.some((u) => u.path === r.path))
+      .filter((r) => !/\.(png|jpe?g|gif|ico|svg|webp|webmanifest|txt|xml|ics)$/i.test(r.path))
       .slice(0, 14)
       .map((r) => ({ name: `${r.kind === "api" ? "API" : "Page"} ${r.path}`, path: r.path, origin: "code" as const, kind: r.kind, file: r.file }));
     const fromUser = userJourneys.map((j) => ({ ...j, origin: "user" as const, kind: "page" as const, file: "" }));

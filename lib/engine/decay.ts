@@ -201,7 +201,8 @@ export async function endOfLife(dna: Dna): Promise<{ findings: Finding[]; nodeLt
     jobs.push(
       check("nodejs", "Node.js", dna.nodeVersion.value.match(/\d+/)?.[0] ?? "", dna.nodeVersion.source, runtime?.id ?? "runtime").then(
         (cycles) => {
-          const lts = (cycles as EolCycle[] | null)?.find((c) => c.lts && typeof c.eol === "string" && daysUntil(c.eol) > 365);
+          // The oldest LTS with over a year of fixes left: the smallest safe upgrade.
+          const lts = [...((cycles as EolCycle[] | null) ?? [])].reverse().find((c) => c.lts && typeof c.eol === "string" && daysUntil(c.eol) > 365);
           nodeLts = lts?.cycle ?? null;
         },
       ),
@@ -209,7 +210,7 @@ export async function endOfLife(dna: Dna): Promise<{ findings: Finding[]; nodeLt
   } else {
     jobs.push(
       getJson<EolCycle[]>("https://endoflife.date/api/nodejs.json").then((cycles) => {
-        nodeLts = cycles?.find((c) => c.lts && typeof c.eol === "string" && daysUntil(c.eol) > 365)?.cycle ?? null;
+        nodeLts = [...(cycles ?? [])].reverse().find((c) => c.lts && typeof c.eol === "string" && daysUntil(c.eol) > 365)?.cycle ?? null;
       }),
     );
   }

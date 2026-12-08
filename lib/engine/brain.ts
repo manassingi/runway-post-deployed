@@ -1,5 +1,5 @@
 import { daysUntil } from "./http";
-import { SEVERITY_RANK, type Dna, type Finding, type Incident, type Report, type Severity, type TimelineEvent, type Vitals } from "./types";
+import { SEVERITY_RANK, type Dna, type Finding, type Incident, type Report, type Severity, type TimelineEvent, type Vitals, type Workflow } from "./types";
 
 const top = (fs: Finding[]): Severity =>
   fs.reduce<Severity>((s, f) => (SEVERITY_RANK[f.severity] > SEVERITY_RANK[s] ? f.severity : s), "info");
@@ -141,6 +141,20 @@ export function correlate(findings: Finding[], dna: Dna | null, vitals: Vitals |
     next: ["Check the host's latest deployment and its build log.", "Redeploy the main branch, then re-run this scan."],
   });
 
+  // 3b. Jobs that keep the app's data and backups fresh.
+  const jobs = take((f) => f.kind === "automation");
+  push({
+    id: "inc:automation",
+    title: jobs.some((f) => f.id.startsWith("automation:failing") || f.id.startsWith("automation:disabled")) ? "A scheduled job has stopped doing its work" : "Scheduled jobs are at risk",
+    component: "ci",
+    summary: `${jobs.length} ${jobs.length === 1 ? "problem" : "problems"} with the automation that runs between deploys. Nothing looks broken on the site, but whatever these jobs refresh is going stale.`,
+    findings: jobs,
+    blast: ["Data the jobs refresh", "Anything published on a schedule"],
+    known: jobs.map((f) => f.evidence.map((e) => `${e.label}: ${e.value}`).join("; ")),
+    unknown: ["Why the run failed. Open the run log linked in the evidence."],
+    next: ["Open the latest failed run and read the first error.", "Re-run the job after the fix, then re-run this scan."],
+  });
+
   // 4. Dated failures: certificate, domain, runtime and framework support.
   const clock = take((f) => (f.kind === "expiry" || f.kind === "tls" || f.kind === "eol") && SEVERITY_RANK[f.severity] >= 2);
   const nearest = clock.filter((f) => f.due).sort((a, b) => a.due!.localeCompare(b.due!))[0];
@@ -254,7 +268,7 @@ export function runway(events: TimelineEvent[]): Report["runway"] {
   return next ? { days: next.days, date: next.date, title: next.title, findingId: next.findingId } : null;
 }
 
-export function checks(findings: Finding[], dna: Dna | null, vitals: Vitals | null): Report["checks"] {
+export function checks(findings: Finding[], dna: Dna | null, vitals: Vitals | null, workflows: Workflow[] = []): Report["checks"] {
   const none = (pred: (f: Finding) => boolean) => !findings.some(pred);
   const out: Report["checks"] = [];
   if (vitals) {
@@ -279,6 +293,8 @@ export function checks(findings: Finding[], dna: Dna | null, vitals: Vitals | nu
       { name: "Repeatable installs", passed: !!dna.lockfile, detail: dna.lockfile ?? "no lockfile" },
       { name: "Automated tests", passed: dna.hasTests, detail: dna.hasTests ? "present" : "none found" },
     );
+    if (workflows.length)
+      out.push({ name: "Scheduled jobs succeeding", passed: none((f) => f.kind === "automation" && f.severity !== "low"), detail: `${workflows.length} workflows checked` });
   }
   return out;
 }
