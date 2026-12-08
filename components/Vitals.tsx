@@ -56,7 +56,7 @@ export function Vitals({ report }: { report: Report }) {
                 <span className="min-w-0 flex-1">
                   <span className="font-mono text-[0.8rem] break-all">{j.path}</span>
                   <span className="block text-xs text-muted">
-                    {j.origin === "user" ? `Your journey: ${j.name}. ` : "Declared in the code. "}
+                    {j.origin === "user" ? `Your journey: ${j.name}. ` : j.note.startsWith("Declared") ? "" : "Declared in the code. "}
                     {j.note}
                   </span>
                 </span>
