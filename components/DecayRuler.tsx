@@ -30,12 +30,15 @@ export function DecayRuler({ events, scannedAt, onPick }: { events: TimelineEven
   });
 
   // Greedy lanes so labels never collide
+  // Each label's horizontal extent depends on how it is anchored (see the label classes below).
+  const extent = (pos: number): [number, number] => (pos < 22 ? [pos, pos + 21] : pos > 80 ? [pos - 21, pos] : [pos - 10.5, pos + 10.5]);
   const lanes: number[] = [];
   const placed = events.map((e) => {
     const pos = x(e.days);
-    let lane = lanes.findIndex((end) => pos - end > 17);
+    const [start, end] = extent(pos);
+    let lane = lanes.findIndex((laneEnd) => start > laneEnd + 1);
     if (lane === -1) lane = lanes.length;
-    lanes[lane] = pos;
+    lanes[lane] = end;
     return { ...e, pos, lane };
   });
   const laneCount = Math.max(1, lanes.length);
