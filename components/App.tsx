@@ -14,6 +14,8 @@ type State =
   | { kind: "report"; report: R; passport: string | null };
 
 const SAMPLE = sample as unknown as R;
+/** The bundled example was recorded locally; point its watch workflow at whichever server is showing it. */
+const sampleHere = () => JSON.parse(JSON.stringify(sample).replaceAll("http://localhost:3210", location.origin)) as R;
 
 const QUESTIONS: [string, string][] = [
   ["Is it up, and do the journeys that matter still work?", "Live requests to your homepage, your own journeys, and every route your code declares"],
@@ -126,7 +128,7 @@ export function App() {
           <Wordmark />
         </button>
         <nav className="flex gap-5 text-sm">
-          <button className="hover:underline" onClick={() => setState({ kind: "report", report: SAMPLE, passport: null })}>
+          <button className="hover:underline" onClick={() => setState({ kind: "report", report: sampleHere(), passport: null })}>
             Example report
           </button>
           <a className="hidden hover:underline sm:inline" href="/#keep-watching" onClick={() => state.kind !== "idle" && reset()}>
@@ -258,7 +260,7 @@ export function App() {
               </ol>
               <p className="mt-3 text-xs text-muted">
                 From a real scan of {SAMPLE.input.repo} on {fmtDate(SAMPLE.scannedAt)}.{" "}
-                <button className="underline underline-offset-2" onClick={() => setState({ kind: "report", report: SAMPLE, passport: null })}>
+                <button className="underline underline-offset-2" onClick={() => setState({ kind: "report", report: sampleHere(), passport: null })}>
                   Open the full report
                 </button>
               </p>
