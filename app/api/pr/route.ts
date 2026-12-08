@@ -1,4 +1,5 @@
-import { openPullRequest, parseRepo } from "@/lib/engine/github";
+import { findPullRequest, openPullRequest, parseRepo } from "@/lib/engine/github";
+import { repairSlug } from "@/lib/slug";
 import { getSession } from "@/lib/session";
 
 export const maxDuration = 30;
@@ -29,10 +30,21 @@ export async function POST(req: Request) {
       content: r.content,
       title: `Post Deployed: ${r.title}`,
       body: lines.join("\n"),
-      slug: r.id.replace(/^repair:/, "").replace(/[^a-z0-9]+/gi, "-").slice(0, 30),
+      slug: repairSlug(r.id),
     });
     return Response.json(pr);
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : "GitHub refused the pull request." }, { status: 502 });
   }
+}
+
+/** Open pull requests already made for these fixes: ?repo=owner/name&ids=repair:a,repair:b */
+export async function GET(req: Request) {
+  const s = getSession(req);
+  const q = new URL(req.url).searchParams;
+  const repo = q.get("repo") ? parseRepo(q.get("repo")!) : null;
+  if (!s || !repo) return Response.json({});
+  const ids = (q.get("ids") ?? "").split(",").filter(Boolean).slice(0, 10);
+  const found = await Promise.all(ids.map((id) => findPullRequest(s.token, repo, repairSlug(id)).catch(() => null)));
+  return Response.json(Object.fromEntries(ids.flatMap((id, i) => (found[i] ? [[id, found[i]]] : []))));
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Report } from "@/lib/engine/types";
 import { Button, CopyButton, download } from "./ui";
 import { VerifyPanel } from "./VerifyPanel";
@@ -25,6 +25,14 @@ type PrState = { busy?: boolean; url?: string; number?: number; error?: string }
 
 export function Repairs({ report, active, setActive, signedIn }: { report: Report; active: string | null; setActive: (id: string) => void; signedIn: boolean | null }) {
   const [prs, setPrs] = useState<Record<string, PrState>>({});
+  const ids = report.repairs.map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!signedIn || !report.input.repo || !ids) return;
+    fetch(`/api/pr?repo=${encodeURIComponent(report.input.repo)}&ids=${encodeURIComponent(ids)}`)
+      .then((r) => r.json())
+      .then((found: Record<string, { url: string; number: number }>) => setPrs((p) => ({ ...found, ...p })))
+      .catch(() => {});
+  }, [signedIn, report.input.repo, ids]);
   const repairs = report.repairs;
   if (!repairs.length)
     return <p className="text-muted">No file-level fixes apply. Connect a repository to get patches.</p>;
@@ -72,7 +80,7 @@ export function Repairs({ report, active, setActive, signedIn }: { report: Repor
           <div className="mt-3 mb-3 flex flex-wrap items-center gap-2">
             {pr.url ? (
               <Button variant="tag" href={pr.url}>
-                Pull request #{pr.number} opened
+                Pull request #{pr.number} open
               </Button>
             ) : signedIn ? (
               <Button variant="solid" onClick={openPr} disabled={pr.busy}>

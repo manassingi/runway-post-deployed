@@ -158,3 +158,10 @@ export async function openPullRequest(
   });
   return { url: pr.html_url, number: pr.number };
 }
+
+/** An open pull request Post Deployed already made for this fix, so we never open duplicates. */
+export async function findPullRequest(token: string, repo: { owner: string; name: string }, slug: string): Promise<{ url: string; number: number } | null> {
+  const prs = await api<{ number: number; html_url: string; head: { ref: string } }[]>(`/repos/${repo.owner}/${repo.name}/pulls?state=open&per_page=50`, token);
+  const hit = prs.find((p) => p.head.ref.startsWith(`post-deployed/${slug}-`));
+  return hit ? { url: hit.html_url, number: hit.number } : null;
+}

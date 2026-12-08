@@ -15,6 +15,8 @@ const COLOR: Record<string, string> = {
 export function VerifyPanel({ repo, number, spec }: { repo: string; number: number; spec: { headers?: string[]; paths: string[] } }) {
   const [v, setV] = useState<Verification | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const [stopped, setStopped] = useState(false);
 
   const key = JSON.stringify(spec);
   useEffect(() => {
@@ -22,6 +24,7 @@ export function VerifyPanel({ repo, number, spec }: { repo: string; number: numb
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const started = Date.now();
+    setStopped(false);
     const poll = async () => {
       const res = await fetch("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ repo, number, spec }) }).catch(() => null);
       const data = res ? await res.json().catch(() => null) : null;
@@ -32,14 +35,16 @@ export function VerifyPanel({ repo, number, spec }: { repo: string; number: numb
         setV(data);
         if (data.state === "done") return;
       }
-      if (Date.now() - started < 15 * 60_000) timer = setTimeout(poll, 8000);
+      // Some CI suites run for half an hour; keep following them, then offer a manual re-check.
+      if (Date.now() - started < 45 * 60_000) timer = setTimeout(poll, 10_000);
+      else setStopped(true);
     };
     poll();
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [repo, number, key]);
+  }, [repo, number, key, round]);
 
   return (
     <div className="mb-4 border border-ink bg-sheet p-4" aria-live="polite">
@@ -58,6 +63,11 @@ export function VerifyPanel({ repo, number, spec }: { repo: string; number: numb
       </div>
       {v && <p className="mt-1 text-sm text-muted">{v.verdict.detail}</p>}
       {error && <p className="mt-1 text-sm text-critical">{error}</p>}
+      {stopped && v?.state === "running" && (
+        <button className="mt-2 text-sm font-semibold underline underline-offset-4" onClick={() => setRound((r) => r + 1)}>
+          Check again
+        </button>
+      )}
       {v && v.checks.length > 0 && (
         <table className="mt-3 w-full text-left text-[0.82rem]">
           <tbody>
