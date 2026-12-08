@@ -3,7 +3,7 @@ import type { RepoSnapshot } from "./github";
 import type { Dna, Finding, Repair, Vitals } from "./types";
 
 const HEADER_VALUES: Record<string, string> = {
-  "strict-transport-security": "max-age=63072000; includeSubDomains",
+  "strict-transport-security": "max-age=31536000",
   "content-security-policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests",
   "x-content-type-options": "nosniff",
   "x-frame-options": "SAMEORIGIN",
