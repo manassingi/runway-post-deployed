@@ -174,6 +174,8 @@ export interface Repair {
   findingIds: string[];
   /** Pre-filled GitHub "new file" link, for new files only */
   githubUrl?: string;
+  /** What to check on the pull request's preview deployment */
+  verify: { headers?: string[]; paths: string[] };
 }
 
 export interface TimelineEvent {

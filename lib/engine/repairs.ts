@@ -23,9 +23,12 @@ export async function buildRepairs(
   liveUrl: string | null,
 ): Promise<Repair[]> {
   const repairs: Repair[] = [];
-  const add = (r: Omit<Repair, "diff" | "isNew" | "githubUrl">, before: string | null) => {
+  // Smoke paths for the preview: the homepage and a few static pages the code declares.
+  const smoke = ["/", ...dna.routes.filter((r) => r.kind === "page" && !r.path.includes("[") && r.path !== "/" && !/^\/(404|500)$/.test(r.path)).slice(0, 3).map((r) => r.path)];
+  const add = (r: Omit<Repair, "diff" | "isNew" | "githubUrl" | "verify"> & { verify?: Repair["verify"] }, before: string | null) => {
     if (before !== null && before === r.content) return;
     repairs.push({
+      verify: { paths: smoke },
       ...r,
       isNew: before === null,
       diff: unifiedDiff(r.file, before, r.content),
@@ -113,6 +116,7 @@ export async function buildRepairs(
         {
           id: "repair:headers",
           title: `Switch on ${missing.length} browser protections`,
+          verify: { headers: missing, paths: smoke },
           file: "vercel.json",
           content: JSON.stringify(config, null, 2) + "\n",
           rationale:
@@ -138,6 +142,7 @@ export async function buildRepairs(
         {
           id: "repair:headers",
           title: `Switch on ${missing.length} browser protections`,
+          verify: { headers: missing, paths: smoke },
           file,
           content,
           rationale: `${host} reads _headers from the published folder and adds these to every page. The content policy restricts plugins and insecure requests without touching your scripts, so it cannot break the app.${embedNote}`,

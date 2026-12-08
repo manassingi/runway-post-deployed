@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   const params = new URLSearchParams({
     client_id: process.env.GITHUB_CLIENT_ID!,
     redirect_uri: `${new URL(req.url).origin}/api/auth/callback`,
-    scope: "repo read:user",
+    scope: "repo workflow read:user",
     state,
   });
   return new Response(null, {

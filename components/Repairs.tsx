@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Report } from "@/lib/engine/types";
 import { Button, CopyButton, download } from "./ui";
+import { VerifyPanel } from "./VerifyPanel";
 
 function Diff({ text }: { text: string }) {
   return (
@@ -89,6 +90,7 @@ export function Repairs({ report, active, setActive, signedIn }: { report: Repor
             )}
           </div>
           {pr.error && <p role="alert" className="mb-3 border-l-2 border-critical pl-3 text-sm text-critical">{pr.error}</p>}
+          {pr.number && report.input.repo && <VerifyPanel repo={report.input.repo} number={pr.number} spec={current.verify ?? { paths: ["/"] }} />}
           <Diff text={current.diff} />
         </div>
       </div>
