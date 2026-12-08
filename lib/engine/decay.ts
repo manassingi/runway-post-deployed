@@ -22,7 +22,8 @@ export function componentFor(dep: string, dna: Dna): string {
     [/aws-sdk|@vercel\/blob|uploadthing|cloudinary/, "storage"],
   ];
   for (const [re, kind] of byName)
-    if (re.test(dep)) return (dna.nodes.find((n) => n.kind === kind) ?? dna.nodes.find((n) => n.kind === "database"))?.id ?? kind;
+    // An ORM without its own node belongs with the database; everything else keeps its own kind.
+    if (re.test(dep)) return (dna.nodes.find((n) => n.kind === kind) ?? (kind === "orm" ? dna.nodes.find((n) => n.kind === "database") : undefined))?.id ?? kind;
   return "dependencies";
 }
 
