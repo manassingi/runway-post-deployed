@@ -62,7 +62,12 @@ const statusOf = (status: string, conclusion: string | null): CheckStatus =>
         ? "skipped"
         : "failed";
 
-const PREVIEW = /https?:\/\/[a-z0-9.-]+\.(?:pages\.dev|vercel\.app|netlify\.app|onrender\.com|fly\.dev)\b[^\s)"'<>]*/i;
+// Preview hosts appear as full URLs (Cloudflare) or bare hostnames inside other links (Vercel's feedback link).
+const PREVIEW_HOST = /(?:https?:\/\/)?((?:[a-z0-9-]+\.)+(?:pages\.dev|vercel\.app|netlify\.app|onrender\.com|fly\.dev))\b/i;
+const findPreview = (text: string) => {
+  const m = text.match(PREVIEW_HOST);
+  return m ? `https://${m[1]}` : null;
+};
 
 async function targetedCheck(preview: string, spec: VerifySpec): Promise<VerifyCheck[]> {
   const out: VerifyCheck[] = [];
@@ -71,6 +76,10 @@ async function targetedCheck(preview: string, spec: VerifySpec): Promise<VerifyC
     const url = new URL(p, preview).toString();
     try {
       const res = await get(url, { redirect: "follow", timeout: 12_000 });
+      if (/^https:\/\/(vercel\.com|.*\.vercel\.com)\//.test(res.url) || res.url.includes("/sso-api")) {
+        out.push({ level: "Targeted check", name: "Check on the preview", status: "skipped", detail: "The preview requires a Vercel login, so it can't be checked from outside. Turn off Vercel Authentication for previews, or check after merging.", url });
+        break;
+      }
       const missing = p === paths[0] ? (spec.headers ?? []).filter((h) => !res.headers.has(h)) : [];
       out.push({
         level: "Targeted check",
@@ -121,12 +130,12 @@ export async function verifyPullRequest(
         checks.push({ level: levelOf(s.name), name: `${run.name}: ${s.name}`, status: statusOf(s.status, s.conclusion), url: run.html_url });
     } else {
       const text = `${run.output?.summary ?? ""} ${run.output?.text ?? ""} ${run.details_url ?? ""}`;
-      preview ??= text.match(PREVIEW)?.[0] ?? null;
+      preview ??= findPreview(text);
       checks.push({ level: "Preview deployment", name: run.app?.name ?? run.name, status: statusOf(run.status, run.conclusion), url: run.details_url ?? run.html_url });
     }
   }
   for (const s of statuses) {
-    if (s.target_url && PREVIEW.test(s.target_url)) preview ??= s.target_url.match(PREVIEW)![0];
+    if (s.target_url) preview ??= findPreview(s.target_url);
     checks.push({
       level: /vercel|netlify|pages|deploy/i.test(s.context) ? "Preview deployment" : levelOf(s.context),
       name: s.context,
