@@ -20,7 +20,7 @@ export function PassportCard({ p, valid }: { p: Passport; valid: boolean | null 
           style={{ borderColor: valid ? "var(--color-pass)" : "var(--color-critical)", color: valid ? "var(--color-pass)" : "var(--color-critical)" }}
         >
           {valid === null ? "Preview" : valid ? "Signature verified" : "Signature invalid"}
-          <span className="block text-[0.7rem] font-medium">{valid ? "issued by Post Deployed" : valid === null ? "share to sign" : "do not trust this record"}</span>
+          <span className="block text-[0.7rem] font-medium">{valid ? "issued by Runway" : valid === null ? "share to sign" : "do not trust this record"}</span>
         </div>
       </header>
       <div className="grid gap-8 px-6 py-6 md:grid-cols-[auto_1fr]">

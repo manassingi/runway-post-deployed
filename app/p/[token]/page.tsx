@@ -13,7 +13,7 @@ async function PassportView({ params }: { params: Promise<{ token: string }> }) 
     <>
       <PassportCard p={passport} valid={valid} />
       <p className="mt-5 max-w-[72ch] text-sm text-muted">
-        This record was produced by an automated scan of the repository and live site on the date shown. Post Deployed signs it, so any change to the record breaks the
+        This record was produced by an automated scan of the repository and live site on the date shown. Runway signs it, so any change to the record breaks the
         signature. It shows the state at that moment, not today.{" "}
         <a className="font-semibold text-ink underline decoration-tag decoration-2 underline-offset-4" href={rescan}>
           Run a fresh scan
@@ -28,7 +28,7 @@ export default function Page({ params }: PageProps<"/p/[token]">) {
     <main className="mx-auto max-w-[1000px] px-5 py-10 sm:px-8">
       <a href="/" className="wide inline-flex items-center gap-2 text-lg font-extrabold">
         <span className="tag-shape inline-block h-5 w-3.5 bg-tag" aria-hidden />
-        Post Deployed
+        Runway
       </a>
       <div className="mt-10">
         <Suspense fallback={<p className="text-muted">Checking the signature</p>}>

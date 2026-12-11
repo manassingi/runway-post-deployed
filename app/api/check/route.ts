@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     const soon = r.runway && r.runway.days <= 14 ? r.runway : null;
     const ok = !blocking.length && !soon;
     const lines = [
-      `Post Deployed: ${ok ? "PASS" : "FAIL"} for ${r.input.repo ?? r.input.url}`,
+      `Runway: ${ok ? "PASS" : "FAIL"} for ${r.input.repo ?? r.input.url}`,
       r.runway ? `Runway: ${r.runway.days} days until "${r.runway.title}"` : "Runway: no dated failures found",
       ...blocking.map((f) => `[${f.severity}] ${f.title}`),
       ...(soon ? [`[soon] ${soon.title}`] : []),
@@ -27,6 +27,6 @@ export async function GET(req: Request) {
     return new Response(lines.join("\n") + "\n", { status: ok ? 200 : 422, headers: { "content-type": "text/plain; charset=utf-8" } });
   } catch (e) {
     const msg = e instanceof ScanError ? e.message : "Scan failed";
-    return new Response(`Post Deployed: ERROR ${msg}\n`, { status: e instanceof ScanError ? 400 : 500 });
+    return new Response(`Runway: ERROR ${msg}\n`, { status: e instanceof ScanError ? 400 : 500 });
   }
 }

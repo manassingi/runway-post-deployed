@@ -22,13 +22,13 @@ export async function POST(req: Request) {
     r.rationale,
     "",
     ...(body.evidence?.length ? ["**What the scan found**", "", ...body.evidence.slice(0, 10).map((e) => `- ${e}`), ""] : []),
-    "Opened by Post Deployed from a survival scan. Review before merging; nothing was changed on your default branch.",
+    "Opened by Runway from a survival scan. Review before merging; nothing was changed on your default branch.",
   ];
   try {
     const pr = await openPullRequest(s.token, repo, {
       file: r.file,
       content: r.content,
-      title: `Post Deployed: ${r.title}`,
+      title: `Runway: ${r.title}`,
       body: lines.join("\n"),
       slug: repairSlug(r.id),
     });

@@ -192,7 +192,7 @@ export async function buildRepairs(
   }
 
   // 6. Keep watching after today: a scheduled check in the repo's own CI.
-  const file = ".github/workflows/post-deployed.yml";
+  const file = ".github/workflows/runway.yml";
   const before = snap.paths.includes(file) ? await snap.read(file) : null;
   const params = new URLSearchParams({ repo: `${dna.repo.owner}/${dna.repo.name}` });
   if (liveUrl) params.set("url", liveUrl);
@@ -201,8 +201,8 @@ export async function buildRepairs(
       id: "repair:watch",
       title: "Run these checks every morning",
       file,
-      content: `# Post Deployed survival check. Fails the run, and emails you, when something is breaking.
-name: Post Deployed
+      content: `# Runway survival check. Fails the run, and emails you, when something is breaking.
+name: Runway
 
 on:
   schedule:

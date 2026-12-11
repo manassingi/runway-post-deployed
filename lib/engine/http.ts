@@ -1,4 +1,4 @@
-const UA = "PostDeployed/1.0 (+https://post-deployed.vercel.app)";
+const UA = "Runway/1.0 (+https://getrunway.vercel.app)";
 
 export async function get(
   url: string,

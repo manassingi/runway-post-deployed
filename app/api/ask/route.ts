@@ -3,7 +3,7 @@ import type { Report } from "@/lib/engine/types";
 
 export const maxDuration = 60;
 
-const SYSTEM = `You are the analyst inside Post Deployed, a tool that keeps deployed software alive after its builder has moved on. Many users built their app with an AI coding tool and have little operations experience.
+const SYSTEM = `You are the analyst inside Runway, a tool that keeps deployed software alive after its builder has moved on. Many users built their app with an AI coding tool and have little operations experience.
 
 You receive one scan report as JSON: the app's stack ("dna"), live checks ("vitals"), findings with evidence, correlated incidents, a dated failure timeline, prepared repair patches, and the scan's stated limits.
 

@@ -103,11 +103,11 @@ export function Repairs({ report, active, setActive, signedIn }: { report: Repor
         </div>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-3 border border-rule bg-sheet p-4">
-        <Button variant="solid" onClick={() => download(`${name}-post-deployed.patch`, all, "text/x-diff")}>
+        <Button variant="solid" onClick={() => download(`${name}-runway.patch`, all, "text/x-diff")}>
           Download all {repairs.length} as one patch
         </Button>
         <span className="text-sm text-muted">
-          Then, in your repository: <code className="font-mono text-ink">git apply {name}-post-deployed.patch</code>. Every patch is a proposal; nothing is changed until you apply it.
+          Then, in your repository: <code className="font-mono text-ink">git apply {name}-runway.patch</code>. Every patch is a proposal; nothing is changed until you apply it.
         </span>
       </div>
     </div>

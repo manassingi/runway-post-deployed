@@ -6,9 +6,9 @@ const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "Post Deployed: keep shipped software alive",
+  title: "Runway: keep shipped software alive",
   description:
-    "Connect a repository and a live URL. Post Deployed finds what is failing now, what breaks next and when, and prepares the fixes, with evidence for every claim.",
+    "Connect a repository and a live URL. Runway finds what is failing now, what breaks next and when, and prepares the fixes, with evidence for every claim.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   if (!tokenRes.access_token) return home("?signin=failed");
 
   const user = await fetch("https://api.github.com/user", {
-    headers: { authorization: `Bearer ${tokenRes.access_token}`, accept: "application/vnd.github+json", "user-agent": "PostDeployed" },
+    headers: { authorization: `Bearer ${tokenRes.access_token}`, accept: "application/vnd.github+json", "user-agent": "Runway" },
   }).then((r) => r.json() as Promise<{ login: string; avatar_url: string }>);
 
   const res = home();

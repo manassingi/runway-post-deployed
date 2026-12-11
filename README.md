@@ -1,6 +1,6 @@
-# Post Deployed
+# Runway
 
-The survival layer for software after launch. Connect a GitHub repository and a live URL; Post Deployed shows what is failing now, what breaks next and on which date, and hands you the fixes as patches. Every claim links to its evidence.
+The survival layer for software after launch. Connect a GitHub repository and a live URL; Runway shows what is failing now, what breaks next and on which date, and hands you the fixes as patches. Every claim links to its evidence.
 
 ## What it does
 

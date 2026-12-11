@@ -136,7 +136,7 @@ export async function openPullRequest(
   const base = `/repos/${repo.owner}/${repo.name}`;
   const meta = await api<{ default_branch: string }>(base, token);
   const ref = await api<{ object: { sha: string } }>(`${base}/git/ref/heads/${encodeURIComponent(meta.default_branch)}`, token);
-  const branch = `post-deployed/${change.slug}-${Date.now().toString(36)}`;
+  const branch = `runway/${change.slug}-${Date.now().toString(36)}`;
   await api(`${base}/git/refs`, token, { method: "POST", body: { ref: `refs/heads/${branch}`, sha: ref.object.sha } });
 
   const existing = await api<{ sha: string }>(
@@ -159,9 +159,10 @@ export async function openPullRequest(
   return { url: pr.html_url, number: pr.number };
 }
 
-/** An open pull request Post Deployed already made for this fix, so we never open duplicates. */
+/** An open pull request Runway already made for this fix, so we never open duplicates. */
 export async function findPullRequest(token: string, repo: { owner: string; name: string }, slug: string): Promise<{ url: string; number: number } | null> {
   const prs = await api<{ number: number; html_url: string; head: { ref: string } }[]>(`/repos/${repo.owner}/${repo.name}/pulls?state=open&per_page=50`, token);
-  const hit = prs.find((p) => p.head.ref.startsWith(`post-deployed/${slug}-`));
+  // Branches made before the rename used the old prefix.
+  const hit = prs.find((p) => [`runway/${slug}-`, `post-deployed/${slug}-`].some((pre) => p.head.ref.startsWith(pre)));
   return hit ? { url: hit.html_url, number: hit.number } : null;
 }

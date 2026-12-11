@@ -32,7 +32,7 @@ function Wordmark() {
   return (
     <span className="wide inline-flex items-center gap-2 text-lg font-extrabold tracking-tight">
       <span className="tag-shape inline-block h-5 w-3.5 bg-tag" aria-hidden />
-      Post Deployed
+      Runway
     </span>
   );
 }
@@ -144,7 +144,7 @@ export function App() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-[1280px] items-center justify-between px-5 py-5 sm:px-8">
-        <button onClick={reset} aria-label="Post Deployed home">
+        <button onClick={reset} aria-label="Runway home">
           <Wordmark />
         </button>
         <nav className="flex gap-5 text-sm">
@@ -199,7 +199,7 @@ export function App() {
             <div>
               <h1 className="wide max-w-[16ch] text-[2.6rem] leading-[1.02] font-extrabold sm:text-[4.2rem]">You shipped it. Now it&apos;s quietly decaying.</h1>
               <p className="mt-6 max-w-[58ch] text-lg leading-relaxed">
-                Certificates lapse. Runtimes reach end of life. Keys slip into the browser. The live site drifts from the code. Post Deployed reads your repository and your
+                Certificates lapse. Runtimes reach end of life. Keys slip into the browser. The live site drifts from the code. Runway reads your repository and your
                 live site, shows what is failing now and what breaks next, on which date, and hands you the fixes as patches.
               </p>
 
@@ -341,7 +341,7 @@ export function App() {
                 built in an afternoon with an AI coding tool usually has no such person.
               </p>
               <p className="mt-4 max-w-[58ch] leading-relaxed">
-                Post Deployed starts from the app itself. It maps what the app is made of, so a vulnerable payments library is filed under payments and the checkout
+                Runway starts from the app itself. It maps what the app is made of, so a vulnerable payments library is filed under payments and the checkout
                 routes it puts at risk. It puts dates on decay instead of scores. It writes the handover runbook nobody wrote, and it proves its claims with evidence and
                 a signed passport.
               </p>
@@ -360,7 +360,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: curl --fail-with-body \\
-          "$POST_DEPLOYED/api/check?repo=you/app&fail=high"`}</pre>
+          "$RUNWAY/api/check?repo=you/app&fail=high"`}</pre>
             </div>
           </section>
 

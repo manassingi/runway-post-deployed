@@ -14,7 +14,7 @@ export function runbook(r: Report): string {
   out.push(
     `# Handover runbook: ${name}`,
     "",
-    `Written by Post Deployed on ${date(r.scannedAt)} from the repository${v ? " and live checks" : ""}. Every line below comes from something the scan observed. Re-run the scan to refresh it.`,
+    `Written by Runway on ${date(r.scannedAt)} from the repository${v ? " and live checks" : ""}. Every line below comes from something the scan observed. Re-run the scan to refresh it.`,
   );
 
   if (d) {
@@ -63,7 +63,7 @@ export function runbook(r: Report): string {
         : d.nodes.some((n) => n.kind === "database")
           ? "5. **The database structure is not in the repo.** Export the schema from the provider and commit it before you need it."
           : "5. No database detected.",
-      `6. Deploy to ${host}, then re-run Post Deployed and confirm every journey passes.`,
+      `6. Deploy to ${host}, then re-run Runway and confirm every journey passes.`,
     );
     h("How to roll back");
     out.push(
