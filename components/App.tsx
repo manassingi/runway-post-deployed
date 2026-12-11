@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Report as R } from "@/lib/engine/types";
 import sample from "@/lib/sample.json";
 import { Report } from "./Report";
+import { RepoPicker } from "./RepoPicker";
 import { RunwayTag } from "./RunwayTag";
 import { Button, fmtDate, SEV_COLOR } from "./ui";
 
@@ -207,15 +208,7 @@ export function App() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block">
                     <span className="text-sm font-semibold">GitHub repository</span>
-                    <input
-                      value={repo}
-                      onChange={(e) => pickRepo(e.target.value)}
-                      placeholder={auth.user ? "Pick or type owner/name" : "owner/name"}
-                      list="my-repos"
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="mt-1 w-full rounded-[3px] border border-rule bg-fog/40 px-3 py-2.5 font-mono text-sm outline-none focus:border-ink"
-                    />
+                    <RepoPicker value={repo} onChange={pickRepo} repos={auth.repos} placeholder={auth.user ? "Pick or type owner/name" : "owner/name"} />
                   </label>
                   <label className="block">
                     <span className="text-sm font-semibold">Live URL</span>
@@ -268,13 +261,6 @@ export function App() {
                         : "Public repositories, no sign-up."}{" "}
                     Leave the URL empty to use the repo's homepage.
                   </span>
-                  <datalist id="my-repos">
-                    {auth.repos.map((r) => (
-                      <option key={r.name} value={r.name}>
-                        {r.private ? "private" : "public"}
-                      </option>
-                    ))}
-                  </datalist>
                 </div>
                 {state.error && (
                   <p role="alert" className="mt-4 border-l-2 border-critical pl-3 text-sm text-critical">
