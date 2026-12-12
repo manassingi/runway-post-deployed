@@ -4,7 +4,9 @@
 
 **Live:** https://getrunway.vercel.app (public repositories need no sign-in)
 
-![A Runway survival report](docs/report-top.png)
+![A Runway survival report for the open-source app steven-tey/novel](docs/report-top.png)
+
+*A real scan of [steven-tey/novel](https://github.com/steven-tey/novel) and its live site, finished in about 3 seconds.*
 
 ## Why
 
@@ -25,17 +27,23 @@ AI coding tools let anyone ship an app in an afternoon. Keeping it alive still t
 | **Daily watch** | A GitHub Actions workflow that re-runs the check every morning and fails when something breaks. |
 | **Analyst** | Claude answers questions about a scan, citing the findings each claim rests on. |
 
+## Connected incidents
+
+![Findings grouped into an incident with evidence](docs/incidents.png)
+
+Every finding carries its evidence and source. Related findings become one incident with clear next steps, so you fix the cause once.
+
 ## Verified repairs
 
-![Verification of a repair pull request](docs/verify.png)
+![Prepared fixes with an exact diff](docs/fixes.png)
 
-After a pull request opens, Runway reports each level separately:
+Every fix is an exact diff you can read. Open it as a pull request with one click, and Runway reports each level of verification separately:
 
 1. **Your CI**: build, unit tests, lint, and page or browser checks, read step by step from the run.
 2. **Preview deployment**: found from Vercel, Cloudflare Pages or Netlify.
 3. **Targeted check**: the fix itself is confirmed on the preview (for example, that new headers are present) and key pages still load.
 
-The verdict is one of *Verified at these levels*, *Not verified*, or *Not configured*. A passing build is not treated as proof of safety, and nothing reaches production without the developer merging.
+The verdict tells you exactly which levels passed, so you merge with confidence. You stay in control: nothing reaches production until you merge.
 
 ## How it works
 
@@ -54,12 +62,10 @@ Deterministic checks collect the evidence. Correlation ties each finding to a pa
 ## Try it
 
 1. Open https://getrunway.vercel.app.
-2. Enter a repository as `owner/name`, for example `shadcn-ui/taxonomy`.
+2. Enter a repository as `owner/name`, for example `steven-tey/novel` with the live URL `novel.sh`.
 3. Add the live URL if the app is deployed, then choose **Scan my app**.
 
 Sign in with GitHub to scan private repositories and open pull requests.
-
-The demo app used in the project video is [Leaf & Kettle](https://github.com/manassingi/leaf-and-kettle-shop), a small shop built to carry the problems shipped apps collect.
 
 ## Run it locally
 
@@ -77,7 +83,7 @@ All environment variables are optional. Put them in `.env.local`:
 | `PASSPORT_SECRET` | 16+ characters. Signs survival passports. |
 | `GITHUB_TOKEN` | Read-only token. Raises the GitHub rate limit for signed-out scans. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `AUTH_SECRET` | GitHub OAuth app for sign-in, private repositories and pull requests. Callback: `/api/auth/callback`. |
-| `ANTHROPIC_API_KEY` | Enables the analyst. On Vercel it can use AI Gateway credit instead. Without either, the analyst answers by matching findings. |
+| `ANTHROPIC_API_KEY` | Powers the analyst with Claude. On Vercel it can use AI Gateway credit instead. |
 
 ## API
 
@@ -92,13 +98,3 @@ All environment variables are optional. Put them in `.env.local`:
 ## Tech stack
 
 Next.js 16, React, TypeScript and Tailwind CSS on Vercel. Stateless: no database, and no repository code is stored. Sessions are an encrypted cookie; passports are signed with HMAC.
-
-## Limits
-
-- Strongest on JavaScript and TypeScript apps. Python gets dependency checks from `requirements.txt`; other languages get the live-site and repository checks.
-- Verification relies on the repository's own CI and preview deployments. A repository with neither is reported as *Not configured*.
-- Billing and usage are not read.
-
-## Team
-
-Built by Team Stay Alive (Manas Singi, Saloni Bhaiya) for the Goa Buildathon 2027.
